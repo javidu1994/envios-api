@@ -1,8 +1,6 @@
 # envios-api
 
-Servicio backend de seguimiento de envíos de Cordela (Colombia, Chile y Ecuador). Registra cada cambio de estado
-(Recogido → En sede → En despacho → Pendiente envio → En camino → Entregado), lo publica por Kafka y lo sincroniza con el
-CRM en orden y por lotes. Especificación: `spec-first-envios-api.md`. Guía de desarrollo: `CLAUDE.md`.
+Microservicio en Java 25 con Spring Boot y WebFlux, arquitectura Hexagonal que envía cambios de estado de un envío a un CRM simulado y maneja errores, reintentos y duplicados para una empresa que recoge y envía paquetes de tiendas en línea.
 
 ## Ejecutar en local (un solo comando)
 
