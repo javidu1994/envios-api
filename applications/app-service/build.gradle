@@ -1,4 +1,8 @@
 
 dependencies {
 	implementation 'org.reactivecommons.utils:object-mapper:0.1.0'
+
+	// Prueba de integracion: PostgreSQL real en un contenedor (requiere Docker)
+	testImplementation 'org.testcontainers:testcontainers-postgresql'
+	testImplementation 'org.testcontainers:testcontainers-junit-jupiter'
 }

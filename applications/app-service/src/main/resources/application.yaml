@@ -1,10 +1,78 @@
 ##Spring Configuration
 server:
   port: 8080
+
 spring:
   application:
     name: envios-api
   devtools:
     add-properties: false
   profiles:
-    include:
+    # "local" activa el CRM simulado. En AWS se usa SPRING_PROFILES_ACTIVE=msk (sin "local").
+    active: ${SPRING_PROFILES_ACTIVE:local}
+  r2dbc:
+    url: r2dbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:envios}
+    username: ${DB_USER:envios}
+    password: ${DB_PASSWORD:envios}
+    pool:
+      initial-size: 5
+      max-size: 20
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:schema.sql
+
+# Kafka: Amazon MSK en AWS, Apache Kafka en local. Solo cambia el bootstrap y la seguridad.
+kafka:
+  bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+  topic: envios-estados
+  dlq-topic: envios-estados-dlq
+  group-id: envios-api-crm
+  consumer-enabled: true
+  batch-size: 200
+  batch-wait: 1s
+  client: {}
+
+adapters:
+  crm:
+    base-url: ${CRM_BASE_URL:http://localhost:8080}
+    path: ${CRM_PATH:/mock-crm/estados}
+    token: ${CRM_TOKEN:}          # En Kubernetes viene de un Secret, no del ConfigMap
+    timeout: 10s
+    max-conexiones: 25            # Limite del CRM: 25 llamadas simultaneas
+    limite-diario: 100000         # Limite del CRM: 100.000 llamadas al dia
+  s3:
+    endpoint: ${S3_ENDPOINT:}     # Solo en local (LocalStack)
+    region: ${AWS_REGION:us-east-1}
+    bucket: ${S3_BUCKET:envios-cordela}
+
+app:
+  crm:
+    max-lote: 200                 # Limite del CRM: 200 registros por llamada
+    max-reintentos: 5
+    espera-inicial: 1s            # Espera creciente: 1s, 2s, 4s...
+  csv:
+    tamano-lote: 500
+  jobs:
+    enabled: true
+    outbox-intervalo: 1s
+    outbox-lote: 200
+    csv-intervalo: 10s
+
+logging:
+  level:
+    root: INFO
+    co.com.bancolombia.envios: INFO
+
+---
+# Perfil para Amazon MSK con autenticacion IAM (no se despliega en este proyecto; queda listo).
+spring:
+  config:
+    activate:
+      on-profile: msk
+kafka:
+  client:
+    "[security.protocol]": SASL_SSL
+    "[sasl.mechanism]": AWS_MSK_IAM
+    "[sasl.jaas.config]": software.amazon.msk.auth.iam.IAMLoginModule required;
+    "[sasl.client.callback.handler.class]": software.amazon.msk.auth.iam.IAMClientCallbackHandler
